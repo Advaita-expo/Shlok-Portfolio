@@ -94,13 +94,17 @@ export function setupProjectGallery() {
     goTo(target, motionPaused() ? "instant" : "smooth");
   };
 
-  const showProject = (hash: string, focus = false) => {
+  const showProject = (hash: string, behavior: ScrollBehavior, focus = false) => {
     const card = document.getElementById(hash.slice(1));
     if (!card || card.parentElement !== strip) return;
-    const behavior = motionPaused() ? "instant" : "smooth";
     if (focus) card.focus({ preventScroll: true });
     if (!travel) runway.scrollIntoView({ behavior });
     goTo(positionOf(card), behavior);
+  };
+
+  const alignFragment = () => {
+    // Let the browser finish its fragment scroll before positioning the pinned gallery.
+    requestAnimationFrame(() => showProject(location.hash, "instant"));
   };
 
   navigation.hidden = false;
@@ -127,11 +131,11 @@ export function setupProjectGallery() {
     event.preventDefault();
     const hash = featuredLink.hash;
     if (location.hash !== hash) history.pushState(null, "", hash);
-    showProject(hash, true);
+    showProject(hash, motionPaused() ? "instant" : "smooth", true);
   });
 
-  window.addEventListener("hashchange", () => showProject(location.hash));
-  window.addEventListener("load", () => showProject(location.hash), { once: true });
+  window.addEventListener("hashchange", alignFragment);
+  window.addEventListener("load", alignFragment, { once: true });
   window.addEventListener("scroll", () => {
     if (!frame && travel) frame = requestAnimationFrame(render);
   }, { passive: true });
